@@ -60,13 +60,16 @@ Both are supported — enter them into the same two module fields; the module de
 
 | You have | "Username" field | "Password" field | API used |
 |---|---|---|---|
-| **New panel credentials** (recommended) | Reseller ID — UUID like `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` | API Key | REST |
+| **New panel credentials** (recommended) | Reseller/Bayi ID — UUID or numeric ID | Live API Key | REST |
 | **Legacy credentials** | API username | API password | SOAP |
 
 > 💡 Find your **Reseller ID** and **API Key** in your DomainNameAPI panel under **API Settings**.
 > ⚠️ These are **API credentials** — your panel login e-mail and password will **not** work here.
 
-No extra configuration is needed — if the username field contains a UUID the module uses the modern REST API, otherwise classic SOAP.
+Version 3.0.11 and newer labels these settings clearly and provides a separate
+**Test Environment API Key** field. Enable **Test Mode** to use that key with
+the OT&E endpoint. UUID and numeric Reseller/Bayi IDs use the modern REST API;
+legacy text usernames continue to use SOAP.
 
 
 <a href="https://youtu.be/LEw_iMnquSo">+ Youtube link </a>

@@ -2,7 +2,7 @@
 /**
  * Module WHMCS-DNA
  * @package DomainNameApi
- * @version 3.0.10
+ * @version 3.0.11
  */
 
 use \WHMCS\Domain\TopLevel\ImportItem;
@@ -20,7 +20,7 @@ new DomainNameApi\Services\Language();
 
 function domainnameapi_version(): string
 {
-    return '3.0.10';
+    return '3.0.11';
 }
 
 function domainnameapi_getConfigArray($params) {
@@ -40,18 +40,23 @@ function domainnameapi_getConfigArray($params) {
         return $customfields;
     });
 
-    if (class_exists("SoapClient")) {
+    // The current Reseller ID/API Key integration uses REST/cURL and must not
+    // be blocked merely because the optional legacy SOAP extension is absent.
+    if (function_exists("curl_init")) {
 
         $sysMsg =$addionalMessage='';
 
-        if(strlen($params['API_UserName'])<1 ||  strlen($params['API_Password'])<1) {
-            $sysMsg = 'Please enter your username and password';
+        $resellerId = trim((string) ($params['API_UserName'] ?? ''));
+        $apiKey = domainnameapi_get_api_key($params);
+
+        if ($resellerId === '' || $apiKey === '') {
+            $sysMsg = 'Please enter your Reseller ID and the API key for the selected environment';
         }else{
 
             $dna = getDNAApi($params);
-            $username = $params["API_UserName"];
-            $password = $params["API_Password"];
-            $testmode = $params["API_TestMode"];
+            $username = $resellerId;
+            $password = $apiKey;
+            $testmode = $params["API_TestMode"] ?? false;
 
 
             $addionalMessage = "Don't have a Domain Name API account yet? Get one here: <a href='https://www.domainnameapi.com/become-a-reseller' target='_blank'>https://www.domainnameapi.com/become-a-reseller</a>";
@@ -62,7 +67,7 @@ function domainnameapi_getConfigArray($params) {
                 $sysMsg='';
 
                 if ($details['result'] != 'OK') {
-                     $sysMsg = "<b>Username and password combination not correct</b>";
+                     $sysMsg = "<b>Reseller ID and API key combination not accepted</b>";
 
                      if (!empty($details['error'])) {
                          $err        = $details['error'];
@@ -116,22 +121,28 @@ function domainnameapi_getConfigArray($params) {
                 "Value" =>  "{$sysMsg}<br>{$addionalMessage}",
             ],
             "API_UserName" => [
-                "FriendlyName" => "UserName",
+                "FriendlyName" => "Reseller ID (Bayi ID)",
                 "Type"         => "text",
-                "Size"         => "20",
-                "Default"      => "ownername"
+                "Size"         => "40",
+                "Description"  => "Enter the Reseller/Bayi ID shown under Integration Details. Do not enter your panel login email or username."
             ],
             "API_Password" => [
-                "FriendlyName" => "Password",
+                "FriendlyName" => "Live Environment API Key",
                 "Type"         => "password",
-                "Size"         => "20",
-                "Default"      => "ownerpass"
+                "Size"         => "60",
+                "Description"  => "Used only when Test Mode is disabled."
+            ],
+            "API_TestKey" => [
+                "FriendlyName" => "Test Environment API Key",
+                "Type"         => "password",
+                "Size"         => "60",
+                "Description"  => "Used when Test Mode is enabled. If empty, the Live Environment API Key field is used for backward compatibility."
             ],
             "API_TestMode" => [
                 "FriendlyName" => "Test Mode",
                 "Type"         => "yesno",
-                "Default"      => "yes",
-                "Description"  => "Check for using test platform!"
+                "Default"      => "no",
+                "Description"  => "Use the OT&amp;E/test API endpoint and Test Environment API Key. Test registrations are not real."
             ],
             'TrIdendity'   => [
                 'FriendlyName' => 'Turkish Identity Number',
@@ -191,7 +202,7 @@ function domainnameapi_getConfigArray($params) {
             ],
             "Description"  => [
                 "Type"  => "System",
-                "Value" => "<span style='color:red'>Your server does not support SOAPClient. Please install and activate it. <a href='http://php.net/manual/en/class.soapclient.php' target='_blank'>Detailed informations</a></span>"
+                "Value" => "<span style='color:red'>Your server does not support cURL, which is required by the current DomainNameAPI REST integration. Please install and enable the PHP cURL extension.</span>"
             ],
         ];
     }
@@ -1277,11 +1288,33 @@ function domainnameapi_ChildHosts($params)
 function getDNAApi($params){
     require_once __DIR__.'/lib/dna.php';
 
-    $username = $params["API_UserName"];
-    $password = $params["API_Password"];
-    $testmode = $params["API_TestMode"];
+    $username = trim((string) ($params["API_UserName"] ?? ''));
+    $password = domainnameapi_get_api_key($params);
+    $testmode = $params["API_TestMode"] ?? false;
 
     return new \DomainNameApi\DomainNameAPI_PHPLibrary($username,$password,$testmode);
+}
+
+/**
+ * Return the API key matching the selected environment.
+ *
+ * Existing installations remain compatible: when no separate test key has
+ * been saved, the original API_Password value is used in both environments.
+ */
+function domainnameapi_get_api_key(array $params): string
+{
+    $testMode = in_array(
+        strtolower((string) ($params['API_TestMode'] ?? '')),
+        ['1', 'true', 'on', 'yes'],
+        true
+    );
+    $testKey = trim((string) ($params['API_TestKey'] ?? ''));
+
+    if ($testMode && $testKey !== '') {
+        return $testKey;
+    }
+
+    return trim((string) ($params['API_Password'] ?? ''));
 }
 
 function domainnameapi_parse_contact($params) {
@@ -1529,4 +1562,3 @@ function domainnameapi_openai_suggestions($searchTerm, $locale, $apiKey) {
         return [];
     }
 }
-

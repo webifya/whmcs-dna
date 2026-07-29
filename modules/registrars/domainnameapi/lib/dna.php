@@ -10,12 +10,12 @@
 /**
  * Class DomainNameAPI_PHPLibrary
  * Facade that routes API calls to the appropriate implementation (REST or SOAP)
- * based on the username format:
- *   - UUID username → DNARest (REST API)
+ * based on the credential format:
+ *   - UUID or numeric Reseller ID → DNARest (REST API)
  *   - Normal username → DNASoap (SOAP API)
  *
  * @package DomainNameApi
- * @version 3.0.10
+ * @version 3.0.11
  */
 
 namespace DomainNameApi;
@@ -37,21 +37,21 @@ class DomainNameAPI_PHPLibrary
     /**
      * DomainNameAPI_PHPLibrary constructor.
      *
-     * @param string $userName API username for authentication (UUID for REST, regular for SOAP)
+     * @param string $userName Reseller ID for REST, or legacy API username for SOAP
      * @param string $password API password/token for authentication
-     * @param bool $testmode Enable test/OTE environment (SOAP only)
+     * @param bool $testmode Enable test/OT&E environment
      * @throws Exception When connection fails
      */
     public function __construct($userName = "ownername", $password = "ownerpass", $testmode = false)
     {
         // Credentials are frequently copy-pasted into module config fields and
         // arrive with stray leading/trailing whitespace. Trim before anything
-        // else: it fixes the auth value AND the looksLikeUuid() routing below,
+        // else: it fixes the auth value AND the REST credential routing below,
         // which would otherwise misroute a padded UUID to the SOAP client.
         $userName = trim((string) $userName);
         $password = trim((string) $password);
 
-        if ($this->looksLikeUuid($userName)) {
+        if ($this->looksLikeRestResellerId($userName)) {
             require_once __DIR__ . '/DNARest.php';
             $this->client = new DNARest($userName, $password,$testmode);
         } else {
@@ -61,17 +61,21 @@ class DomainNameAPI_PHPLibrary
     }
 
     /**
-     * Check if a string looks like a UUID
+     * Check whether a value is a current REST Reseller/Bayi ID.
+     *
+     * Accounts may have either a UUID or a numeric ID after platform
+     * migrations. Treat both as REST credentials; legacy text usernames keep
+     * using SOAP for backward compatibility.
      *
      * @param string $value Value to check
      * @return bool True if value matches UUID format
      */
-    private function looksLikeUuid(string $value): bool
+    private function looksLikeRestResellerId(string $value): bool
     {
-        return (bool) preg_match(
-            '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/',
-            $value
-        );
+        return ctype_digit($value) || (bool) preg_match(
+                '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/',
+                $value
+            );
     }
 
     /**
