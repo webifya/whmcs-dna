@@ -3,6 +3,9 @@
  * Module WHMCS-DNA
  * @package DomainNameApi
  * @version 3.0.11
+ * @author Mahfuzar Rahman
+ * @link https://www.webninjallc.com
+ * @description Updated and bug fixed by Mahfuzar Rahman
  */
 
 use \WHMCS\Domain\TopLevel\ImportItem;

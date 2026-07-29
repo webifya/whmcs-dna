@@ -9,6 +9,11 @@
   <a href="README-NL.md"> | NL <img style="padding-top: 8px" src="https://raw.githubusercontent.com/yammadev/flag-icons/master/png/NL.png" alt="NL" height="20" /></a>  
 </div>
 
+## Maintainer Update
+
+Version 3.0.11 REST credential support was updated and bug fixed by
+[Mahfuzar Rahman](https://www.webninjallc.com) of Web Ninja LLC.
+
 
 ## 📦 Download — always use Releases!
 
@@ -22,7 +27,7 @@
 
 - WHMCS 7.8 or higher 
 - PHP7.4 or higher (Recommended 8.1) 
-- PHP SOAPClient plugin must be active. 
+- PHP cURL must be active for current REST credentials. SOAPClient is required only for legacy username/password credentials.
 - Customer T.C. Customfields containing identity information / Tax Number / Tax Office information. (Optional)
 
 ## Setup 
